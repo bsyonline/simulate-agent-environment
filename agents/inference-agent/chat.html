@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat - FastGate UI</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/chat.css">
+    <link rel="icon" href="assets/favicon.ico">
+</head>
+<body>
+    <!-- Preloader -->
+    <div data-component="preloader"></div>
+
+    <!-- Navigation Bar -->
+    <div data-component="header"></div>
+
+    <!-- Main Layout Container -->
+    <div class="main-layout">
+        <!-- Sidebar -->
+        <div data-component="sidebar"></div>
+
+        <!-- Main Content -->
+        <div class="main-container">
+        <!-- Content Area -->
+        <main class="content">
+            <div class="content-header">
+                <div class="breadcrumbs">
+                    <a href="dashboard.html">仪表盘</a> / <span>Chat</span>
+                </div>
+                <h1>Chat 管理</h1>
+            </div>
+            <div class="content-body">
+                <div class="chat-container">
+                    <div class="chat-sidebar">
+                        <div class="chat-rooms">
+                            <h3>聊天室</h3>
+                            <div class="room-list">
+                                <div class="room-item active">
+                                    <div class="room-name">通用聊天</div>
+                                    <div class="room-status">5人在线</div>
+                                </div>
+                                <div class="room-item">
+                                    <div class="room-name">技术支持</div>
+                                    <div class="room-status">2人在线</div>
+                                </div>
+                                <div class="room-item">
+                                    <div class="room-name">管理员</div>
+                                    <div class="room-status">1人在线</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chat-main">
+                        <div class="chat-messages">
+                            <div class="message">
+                                <div class="message-avatar">A</div>
+                                <div class="message-content">
+                                    <div class="message-header">
+                                        <span class="message-author">Admin</span>
+                                        <span class="message-time">10:30</span>
+                                    </div>
+                                    <div class="message-text">欢迎访问FastGate聊天系统！</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="chat-input">
+                            <input type="text" placeholder="输入消息..." class="message-input">
+                            <button class="btn btn-primary" onclick="sendMessage()">发送</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+    <!-- Back to Top Button -->
+    <button id="backToTop" class="back-to-top">
+        <span>↑</span>
+    </button>
+
+    <!-- Back to Top Button -->
+    <div data-component="back-to-top"></div>
+
+    <!-- Footer -->
+    <div data-component="footer"></div>
+
+    <!-- Scripts -->
+    <script src="js/main.js"></script>
+    <script src="js/components.js"></script>
+    <script src="js/chat.js"></script>
+    
+    <script>
+        // 初始化页面特定功能
+        document.addEventListener('DOMContentLoaded', function() {
+            // 等待组件加载完成后初始化页面
+            setTimeout(() => {
+                if (typeof initializeChat === 'function') {
+                    initializeChat();
+                }
+            }, 100);
+        });
+    </script>
+</body>
+</html>
