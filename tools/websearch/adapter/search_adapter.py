@@ -22,11 +22,7 @@ def load_search_api_config():
         print(f"加载搜索API配置失败: {e}")
         # 返回默认配置
         return {
-            "baidu": {
-                "url": "https://api.baidu.com/search",
-                "search_source": "baidu_search_v2",
-                "default": True
-            }
+            
         }
 
 
@@ -124,11 +120,40 @@ class SearchAdapter(ABC):
         """
         return self.config.get('api_key', '')
 
+    def prepare_headers(self) -> Dict[str, str]:
+        """
+        准备API请求的header
+
+        Returns:
+            包含认证信息的header字典
+        """
+        headers = {}
+        api_key = self.get_api_key()
+        if api_key:
+            # 默认使用Authorization header
+            headers['Authorization'] = f'Bearer {api_key}'
+        return headers
+
 
 class BaiduSearchAdapter(SearchAdapter):
     """
     百度搜索API适配器
     """
+
+    def prepare_headers(self) -> Dict[str, str]:
+        """
+        准备百度搜索API的header
+        
+        百度搜索API使用Authorization: Bearer {api_key}格式
+
+        Returns:
+            包含百度认证信息的header字典
+        """
+        headers = {}
+        api_key = self.get_api_key()
+        if api_key:
+            headers['Authorization'] = f'Bearer {api_key}'
+        return headers
 
     def prepare_request(self, query: str) -> Dict[str, Any]:
         """
@@ -140,10 +165,7 @@ class BaiduSearchAdapter(SearchAdapter):
         Returns:
             百度搜索API所需的请求格式
         """
-        # 使用配置中的search_source，如果没有则使用默认值
-        search_source = self.config.get('search_source', 'baidu_search_v2')
-
-        # 如果配置中包含api_key，也可以添加到请求中
+        # 百度搜索API通常使用GET请求，参数放在URL中
         request_data = {
             "messages": [
                 {
@@ -151,8 +173,10 @@ class BaiduSearchAdapter(SearchAdapter):
                     "content": query
                 }
             ],
-            "search_source": search_source
+            "search_source": "baidu_search_v2"
         }
+
+        # API密钥现在通过header传递，不再放在请求体中
 
         # 如果配置中有额外的请求参数，也可以添加进来
         if 'extra_params' in self.config:
@@ -172,12 +196,16 @@ class BaiduSearchAdapter(SearchAdapter):
         """
         result = []
 
-        # 检查响应中是否有references字段
+        # 百度搜索API的响应格式可能有多种，这里处理常见的格式
         if "references" in response:
-            for ref in response["references"]:
-                # 提取content字段作为结果内容
-                if "content" in ref:
-                    result.append({"content": ref["content"]})
+            # 如果响应中有references字段，遍历其中的结果
+            for item in response["references"]:
+                if "content" in item:
+                    result.append({"content": item['content']})
+
+        # 如果没有提取到结果，返回一个默认结果
+        if not result:
+            result.append({"content": "百度搜索API返回了空结果或格式不支持的响应"})
 
         return {"result": result}
 
@@ -186,6 +214,21 @@ class GoogleSearchAdapter(SearchAdapter):
     """
     Google搜索API适配器
     """
+
+    def prepare_headers(self) -> Dict[str, str]:
+        """
+        准备Google搜索API的header
+        
+        Google搜索API使用X-Goog-Api-Key header
+
+        Returns:
+            包含Google认证信息的header字典
+        """
+        headers = {}
+        api_key = self.get_api_key()
+        if api_key:
+            headers['X-Goog-Api-Key'] = api_key
+        return headers
 
     def prepare_request(self, query: str) -> Dict[str, Any]:
         """
@@ -197,14 +240,12 @@ class GoogleSearchAdapter(SearchAdapter):
         Returns:
             Google搜索API所需的请求格式
         """
-        # 从配置中获取API密钥和搜索引擎ID
-        api_key = self.get_api_key()
+        # 从配置中获取搜索引擎ID
         cx = self.config.get('cx', '')
 
-        # 构建请求参数
+        # 构建请求参数（API密钥现在通过header传递）
         request_data = {
             "q": query,
-            "key": api_key,
             "cx": cx
         }
 

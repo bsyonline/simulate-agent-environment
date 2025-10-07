@@ -85,8 +85,8 @@ async def search_with_adapter(request: SearchQueryRequest) -> Dict[str, Any]:
         # 获取API URL
         api_url = adapter.get_api_url()
         if not api_url:
-            logger.error(f"搜索引擎{request.engine}的API URL未配置")
-            raise HTTPException(status_code=500, detail=f"搜索引擎{request.engine}配置不完整")
+            logger.error(f"搜索引擎{default_engine}的API URL未配置")
+            raise HTTPException(status_code=500, detail=f"搜索引擎{default_engine}配置不完整")
         
         # 准备API请求格式
         api_request = adapter.prepare_request(request.query)
@@ -96,16 +96,21 @@ async def search_with_adapter(request: SearchQueryRequest) -> Dict[str, Any]:
         try:
             timeout = httpx.Timeout(10.0)
             async with httpx.AsyncClient(timeout=timeout) as client:
+                # 使用适配器准备请求头
+                headers = adapter.prepare_headers()
+                
                 # 根据API配置选择请求方法
                 method = adapter.config.get('method', 'POST').upper()
+                logger.debug(f"准备发送请求到 {api_url}, 方法: {method}, headers: {headers}")
                 
                 if method == 'GET':
-                    response = await client.get(api_url, params=api_request)
+                    response = await client.get(api_url, params=api_request, headers=headers)
                 else:
-                    response = await client.post(api_url, json=api_request)
+                    response = await client.post(api_url, json=api_request, headers=headers)
                 
                 # 检查响应状态
                 response.raise_for_status()
+                logger.debug(f"API响应状态: {response.status_code}")
                 response_data = response.json()
                 
         except httpx.HTTPStatusError as e:
@@ -119,9 +124,10 @@ async def search_with_adapter(request: SearchQueryRequest) -> Dict[str, Any]:
             raise HTTPException(status_code=504, detail="搜索请求超时")
         
         # 解析响应格式
+        logger.debug(f"开始解析响应数据: {response_data}")
         result = adapter.parse_response(response_data)
         logger.debug(f"解析后的搜索结果: {result}")
-        
+
         return result
         
     except HTTPException:

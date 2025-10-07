@@ -1,10 +1,21 @@
 import uvicorn
 from contextlib import asynccontextmanager
 import logging
+import sys
 from fastapi import FastAPI
 
 from config.config import config
 from router.search import router as search_router
+
+# 配置日志
+logging.basicConfig(
+    level=logging.DEBUG,  # 设置日志级别为DEBUG，这样debug日志也会输出
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    handlers=[
+        logging.StreamHandler(sys.stdout),  # 输出到控制台
+        logging.FileHandler('logs/app.log')  # 输出到文件
+    ]
+)
 
 logger = logging.getLogger(__name__)
 
