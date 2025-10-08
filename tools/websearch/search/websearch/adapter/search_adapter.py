@@ -4,28 +4,6 @@ import os
 import json
 
 
-# 加载搜索API配置
-def load_search_api_config():
-    """
-    从配置文件加载搜索API配置
-
-    Returns:
-        搜索API配置字典
-    """
-    try:
-        config_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-                                   'websearch', 'config', 'config.json')
-        with open(config_path, 'r') as f:
-            data = json.load(f)
-            return data.get('search_apis', {})
-    except Exception as e:
-        print(f"加载搜索API配置失败: {e}")
-        # 返回默认配置
-        return {
-            
-        }
-
-
 # 解析配置中的环境变量
 def resolve_env_vars(config_value: str) -> str:
     """
@@ -43,8 +21,41 @@ def resolve_env_vars(config_value: str) -> str:
     return config_value
 
 
-# 加载搜索API配置
-search_api_config = load_search_api_config()
+# 搜索API配置（延迟加载）
+search_api_config = None
+
+def get_search_api_config():
+    """
+    获取搜索API配置（延迟加载）
+    
+    Returns:
+        搜索API配置字典
+    """
+    global search_api_config
+    if search_api_config is None:
+        search_api_config = load_search_api_config()
+    return search_api_config
+
+def load_search_api_config():
+    """
+    从配置文件加载搜索API配置
+
+    Returns:
+        搜索API配置字典
+    """
+    try:
+        # 计算配置文件路径：从当前文件向上两级到websearch目录，然后到config目录
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        config_path = os.path.join(current_dir, '..', '..', '..', 'config', 'config.json')
+        config_path = os.path.normpath(config_path)
+        
+        with open(config_path, 'r') as f:
+            data = json.load(f)
+            return data.get('search_apis', {})
+    except Exception as e:
+        print(f"加载搜索API配置失败: {e}")
+        # 返回默认配置
+        return {}
 
 
 class SearchAdapter(ABC):

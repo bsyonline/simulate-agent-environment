@@ -51,6 +51,20 @@ class Config:
     def search_apis(self):
         return self.get('search_apis', {})
 
+    @property
+    def storage_config(self):
+        return self.get('storage', {
+            'type': 'rocksdb',
+            'config': {'db_path': 'local_storage.db'}
+        })
+
+    @property
+    def cache_config(self):
+        return self.get('cache', {
+            'type': 'memory',
+            'config': {'expire_time': 60}
+        })
+
 
 # 创建全局配置实例
 config = Config()
