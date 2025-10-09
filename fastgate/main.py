@@ -2,17 +2,14 @@ import uvicorn
 from contextlib import asynccontextmanager
 from fastgate.core.gateway import gateway
 from fastgate.core.config import settings
-from fastgate.core.logger import setup_logging, get_logger
+from fastgate.utils.logger import setup_logging, get_logger
 from fastapi import FastAPI
 
 
 setup_logging(
-    level="DEBUG",  # 默认DEBUG级别
-    console_level="DEBUG",  # 控制台DEBUG级别
-    file_level="DEBUG",  # 文件DEBUG级别
+    level="DEBUG",  # 日志级别
     log_file="logs/app.log",  # 日志文件路径
-    use_colors=True,  # 控制台使用颜色
-    structured_file=True  # 文件使用结构化格式
+    format_type="json"  # 使用JSON格式
 )
 
 logger = get_logger(__name__)

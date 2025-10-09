@@ -1,11 +1,11 @@
 import json
-import logging
 import os
 from dotenv import load_dotenv
+from utils.logger import get_logger
 
 load_dotenv()
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 # 配置类
 class Config:

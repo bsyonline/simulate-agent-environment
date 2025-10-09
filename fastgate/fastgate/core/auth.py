@@ -2,7 +2,7 @@ from fastapi import Request, HTTPException
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from fastgate.core.config import settings
-from fastgate.core.logger import get_logger
+from fastgate.utils.logger import get_logger
 import jwt
 from typing import List, Optional
 

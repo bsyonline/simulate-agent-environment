@@ -3,11 +3,11 @@
 """
 import asyncio
 import time
-import logging
 from typing import Optional, Callable, Any
 from enum import Enum
+from utils.logger import get_logger
 
-logger = logging.getLogger("search.circuit_breaker")
+logger = get_logger("search.circuit_breaker")
 
 
 class CircuitState(Enum):

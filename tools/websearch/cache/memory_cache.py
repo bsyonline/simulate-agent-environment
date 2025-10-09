@@ -4,12 +4,12 @@
 
 import time
 import hashlib
-import logging
 from typing import Dict, Any, Optional
 from dataclasses import dataclass
 from .cache import CacheInterface
+from utils.logger import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 @dataclass

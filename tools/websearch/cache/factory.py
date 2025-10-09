@@ -3,12 +3,12 @@
 根据配置创建相应的缓存实例
 """
 
-import logging
 from typing import Dict, Any
 from .cache import CacheInterface
 from .memory_cache import MemoryCache
+from utils.logger import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class CacheFactory:

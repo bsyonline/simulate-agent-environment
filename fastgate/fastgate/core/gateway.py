@@ -1,7 +1,7 @@
 import httpx
 
 from fastgate.core.auth import AuthMiddleware
-from fastgate.core.logger import get_logger
+from fastgate.utils.logger import get_logger
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware

@@ -1,11 +1,11 @@
 """
 降级策略实现
 """
-import logging
 from typing import List, Dict, Any, Optional, Callable
 from enum import Enum
+from utils.logger import get_logger
 
-logger = logging.getLogger("search.fallback")
+logger = get_logger("search.fallback")
 
 
 class FallbackLevel(Enum):

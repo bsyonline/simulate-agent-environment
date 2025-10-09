@@ -3,14 +3,14 @@
 根据配置创建相应的存储实例
 """
 
-import logging
 from typing import Dict, Any
 from .storage import LocalStorage
 from .rocksdb_storage import RocksDBStorage
 from .mock_storage import MockStorage
 from .mongodb_storage import MongoDBStorage
+from logger import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class StorageFactory:

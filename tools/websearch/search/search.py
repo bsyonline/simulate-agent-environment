@@ -1,6 +1,5 @@
 from abc import ABC, abstractmethod
 from typing import List, Dict, Any, Optional
-import logging
 import os
 import json
 import time
@@ -9,10 +8,11 @@ from config.config import config
 from search.local_storage import StorageFactory
 from search.circuit_breaker import CircuitBreaker, CircuitBreakerOpenError
 from search.fallback_strategy import FallbackStrategy, RetryStrategy
+from utils.logger import get_logger
 import httpx
 import asyncio
 
-logger = logging.getLogger("search")
+logger = get_logger("search")
 
 
 def load_search_api_config():

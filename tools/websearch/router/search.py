@@ -7,8 +7,8 @@ from config.config import config
 from search.search import search, local_storage
 from search.local_storage import StorageFactory
 from cache.factory import CacheFactory
+from utils.logger import get_logger
 
-import logging
 import httpx
 import asyncio
 import time
@@ -32,7 +32,7 @@ class SearchQueryResponse(BaseModel):
 
 router = APIRouter(prefix="/search", tags=["search"])
 
-logger = logging.getLogger("search_router")
+logger = get_logger("search_router")
 
 # 全局缓存实例
 try:

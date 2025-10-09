@@ -1,25 +1,17 @@
 import uvicorn
 from contextlib import asynccontextmanager
-import logging
-import sys
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from router.search import SearchQueryResponse
 
 from config.config import config
 from router.search import router as search_router
+from utils.logger import setup_logging, get_logger
 
 # 配置日志
-logging.basicConfig(
-    level=logging.INFO,  # 设置日志级别为INFO，减少调试日志输出
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-    handlers=[
-        logging.StreamHandler(sys.stdout),  # 输出到控制台
-        logging.FileHandler('logs/app.log')  # 输出到文件
-    ]
-)
+setup_logging(level="INFO", log_file="logs/app.log")
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 @asynccontextmanager
