@@ -3,18 +3,30 @@
   "app_version": "1.0.0",
   "host": "0.0.0.0",
   "port": 12001,
+  "cache": {
+    "type": "memory",
+    "config": {
+      "expire_time": 60
+    }
+  },
+  "storage": {
+    "type": "mock",
+    "config": {
+      "db_path": "local_storage.db"
+    }
+  },
   "search_apis": {
     "baidu": {
-      "url": "https://api.baidu.com/search",
+      "url": "https://qianfan.baidubce.com/v2/ai_search/chat/completions",
       "api_key": "${BAIDU_API_KEY}",
-      "search_source": "baidu_search_v2",
+      "method": "POST",
       "default": true
     },
     "google": {
-      "url": "https://www.googleapis.com/customsearch/v1",
-      "api_key": "${GOOGLE_API_KEY}",
-      "cx": "${GOOGLE_CX_ID}",
-      "default": false
+      "url": "https://qianfan.baidubce.com/v2/ai_search/chat/completions",
+      "api_key": "${BAIDU_API_KEY}",
+      "method": "POST",
+      "default": true
     }
   }
 }

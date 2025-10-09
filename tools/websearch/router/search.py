@@ -1,4 +1,5 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from typing import Dict, Any, List, Optional
 from search.websearch.adapter.search_adapter import SearchAdapterFactory, load_search_api_config, search_api_config
@@ -17,10 +18,21 @@ from datetime import datetime, timedelta
 
 from model.base import ErrorResponse, SuccessResponse
 
+# 模型定义
+class SearchQueryRequest(BaseModel):
+    """搜索查询请求模型"""
+    query: str
+
+
+class SearchQueryResponse(BaseModel):
+    """搜索查询响应模型"""
+    result: List[Dict[str, str]]
+    code: int = 200
+    message: str = "success"
+
 router = APIRouter(prefix="/search", tags=["search"])
 
 logger = logging.getLogger("search_router")
-
 
 # 全局缓存实例
 try:
@@ -34,19 +46,7 @@ except Exception as e:
     logger.info("使用默认内存缓存作为备选")
 
 
-class SearchQueryRequest(BaseModel):
-    """\搜索查询请求模型"""
-    query: str
 
-
-class SearchQueryResponse(BaseModel):
-    """\搜索查询响应模型"""
-    result: List[Dict[str, str]]
-
-
-@router.post("/test", response_model=SearchQueryResponse)
-async def test(request: SearchQueryRequest) -> Dict[str, Any]:
-    return {"result": [{"content": request.query}]}
 
 
 @router.post("/query_new", response_model=SearchQueryResponse)
@@ -72,7 +72,8 @@ async def search_new(request: SearchQueryRequest) -> Dict[str, Any]:
         
         # 检查缓存
         cached_result = search_cache.get(request.query)
-        if cached_result:
+        logger.info(f"==================cached_result={cached_result}")
+        if cached_result and cached_result['result'] != []:
             logger.info(f"缓存命中，直接返回结果: query={request.query}")
             return cached_result
         
@@ -80,7 +81,11 @@ async def search_new(request: SearchQueryRequest) -> Dict[str, Any]:
         
         # 调用search.query进行搜索
         search_result = await search.query(request.query)
-        
+        logger.info(f"=======search_result={search_result}")
+
+        if 'error' in search_result and search_result['error']:
+            raise HTTPException(status_code=500, detail=search_result['error'])
+
         # 缓存搜索结果
         search_cache.set(request.query, search_result)
         logger.info(f"搜索结果已缓存: query={request.query}")
@@ -88,10 +93,11 @@ async def search_new(request: SearchQueryRequest) -> Dict[str, Any]:
         return search_result
         
     except HTTPException:
-        # 直接重新抛出HTTPException，不需要额外处理
+        # 直接重新抛出HTTPException，由全局异常处理器处理
         raise
     except Exception as e:
         logger.error(f"新的搜索请求处理失败: {str(e)}")
+        # 抛出HTTPException，由全局异常处理器处理
         raise HTTPException(status_code=500, detail="搜索请求处理失败")
 
 
@@ -143,7 +149,7 @@ async def search_with_adapter(request: SearchQueryRequest) -> Dict[str, Any]:
         
         # 检查缓存
         cached_result = search_cache.get(request.query, engine)
-        if cached_result:
+        if cached_result and cached_result['result'] != []:
             logger.info(f"缓存命中，直接返回结果: query={request.query}, engine={engine}")
             return cached_result
         
@@ -168,6 +174,7 @@ async def search_with_adapter(request: SearchQueryRequest) -> Dict[str, Any]:
             api_url = adapter.get_api_url()
             if not api_url:
                 logger.error(f"搜索引擎{engine}的API URL未配置")
+                # 抛出HTTPException，由全局异常处理器处理
                 raise HTTPException(status_code=500, detail=f"搜索引擎{engine}配置不完整")
             
             # 准备API请求格式
@@ -197,12 +204,20 @@ async def search_with_adapter(request: SearchQueryRequest) -> Dict[str, Any]:
                     
             except httpx.HTTPStatusError as e:
                 logger.error(f"搜索API请求失败: HTTP错误 {e.response.status_code}: {e.response.text}")
-                raise HTTPException(status_code=e.response.status_code, detail=f"搜索API请求失败: {e.response.reason_phrase}")
+                # 将认证错误传递给搜索服务的错误处理机制
+                if e.response.status_code == 401:
+                    # 重新抛出认证错误，让搜索服务处理
+                    raise Exception(f"认证失败: {e.response.reason_phrase}")
+                else:
+                    # 抛出HTTPException，由全局异常处理器处理
+                    raise HTTPException(status_code=e.response.status_code, detail=f"搜索API请求失败: {e.response.reason_phrase}")
             except httpx.RequestError as e:
                 logger.error(f"搜索API请求失败: 网络错误 {e}")
+                # 抛出HTTPException，由全局异常处理器处理
                 raise HTTPException(status_code=503, detail="搜索服务暂时不可用")
             except asyncio.TimeoutError:
                 logger.error(f"搜索API请求超时")
+                # 抛出HTTPException，由全局异常处理器处理
                 raise HTTPException(status_code=504, detail="搜索请求超时")
         
             # 保存结果到本地存储（如果已初始化）
@@ -225,6 +240,7 @@ async def search_with_adapter(request: SearchQueryRequest) -> Dict[str, Any]:
         raise
     except Exception as e:
         logger.error(f"搜索适配器请求失败: {str(e)}")
+        # 抛出HTTPException，由全局异常处理器处理
         raise HTTPException(status_code=500, detail="搜索请求处理失败")
 
 
@@ -264,7 +280,7 @@ async def list_search_engines() -> Dict[str, List[Dict[str, Any]]]:
         
     except Exception as e:
         logger.error(f"获取搜索引擎列表失败: {e}")
-        raise HTTPException(status_code=500, detail="获取搜索引擎列表失败")
+        return {"engines": []}
 
 
 @router.get("/cache/status")
@@ -296,7 +312,14 @@ async def get_cache_status() -> Dict[str, Any]:
         
     except Exception as e:
         logger.error(f"获取缓存状态失败: {e}")
-        raise HTTPException(status_code=500, detail="获取缓存状态失败")
+        return {
+            "cache_size": 0,
+            "default_ttl": 0,
+            "hits": 0,
+            "misses": 0,
+            "total_requests": 0,
+            "hit_rate": 0.0
+        }
 
 
 @router.delete("/cache/clear")
@@ -318,23 +341,23 @@ async def clear_cache() -> Dict[str, str]:
         
     except Exception as e:
         logger.error(f"清空缓存失败: {e}")
-        raise HTTPException(status_code=500, detail="清空缓存失败")
+        return {"message": "清空缓存失败"}
 
 
 @router.delete("/cache/invalidate")
 async def invalidate_cache(query: str, engine: str) -> Dict[str, str]:
     """
     使特定查询的缓存失效
-    
+
     参数:
         query: 搜索查询字符串
         engine: 搜索引擎名称
-    
+
     响应格式：
     {
         "message": "缓存已失效"
     }
-    
+
     Returns:
         操作结果
     """
@@ -344,5 +367,52 @@ async def invalidate_cache(query: str, engine: str) -> Dict[str, str]:
         
     except Exception as e:
         logger.error(f"缓存失效操作失败: {e}")
-        raise HTTPException(status_code=500, detail="缓存失效操作失败")
+        return {"message": "缓存失效操作失败"}
+
+
+@router.get("/status")
+async def get_search_status() -> Dict[str, Any]:
+    """
+    获取搜索服务状态信息（包括熔断器和降级策略状态）
+    
+    响应格式：
+    {
+        "circuit_breaker": {
+            "state": "closed/open/half_open",
+            "failure_count": 失败次数,
+            "last_failure_time": 最后失败时间,
+            "half_open_attempts": 半开状态尝试次数
+        },
+        "fallback_strategy": {
+            "current_level": "primary/secondary/cache_only/error",
+            "available_engines": [可用搜索引擎列表],
+            "current_engine": 当前使用的搜索引擎,
+            "fallback_history": [降级历史记录]
+        }
+    }
+    
+    Returns:
+        搜索服务状态信息
+    """
+    try:
+        # 获取搜索服务的状态信息
+        status = search.get_status()
+        return status
+        
+    except Exception as e:
+        logger.error(f"获取搜索服务状态失败: {e}")
+        return {
+            "circuit_breaker": {
+                "state": "error",
+                "failure_count": 0,
+                "last_failure_time": None,
+                "half_open_attempts": 0
+            },
+            "fallback_strategy": {
+                "current_level": "error",
+                "available_engines": [],
+                "current_engine": None,
+                "fallback_history": []
+            }
+        }
 

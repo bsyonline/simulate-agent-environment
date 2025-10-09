@@ -2,7 +2,9 @@ import uvicorn
 from contextlib import asynccontextmanager
 import logging
 import sys
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
+from router.search import SearchQueryResponse
 
 from config.config import config
 from router.search import router as search_router
@@ -20,7 +22,6 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """应用生命周期事件"""
@@ -34,6 +35,23 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+
+# 注册全局异常处理器
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    """统一处理HTTPException，将其转换为SearchQueryResponse格式"""
+    # 创建SearchQueryResponse对象
+    response = SearchQueryResponse(
+        result=[],
+        code=exc.status_code,
+        message=exc.detail
+    )
+    
+    # 返回JSON响应
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=response.dict()
+    )
 
 # 注册搜索路由
 app.include_router(search_router)

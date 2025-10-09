@@ -1,5 +1,10 @@
 import json
 import logging
+import os
+from dotenv import load_dotenv
+
+# 加载.env文件中的环境变量
+load_dotenv()
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +34,10 @@ class Config:
                 value = value[k]
             else:
                 return default
+        # 如果值是字符串且匹配${ENV_VAR}格式，则从环境变量中获取
+        if isinstance(value, str) and value.startswith('${') and value.endswith('}'):
+            env_var = value[2:-1]  # 提取环境变量名称
+            return os.getenv(env_var, default)
         return value
 
     @property
