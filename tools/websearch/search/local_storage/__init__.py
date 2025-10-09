@@ -5,5 +5,6 @@
 
 from .storage import LocalStorage
 from .factory import StorageFactory
+from .mongodb_storage import MongoDBStorage
 
-__all__ = ["LocalStorage", "StorageFactory"]
+__all__ = ["LocalStorage", "StorageFactory", "MongoDBStorage"]

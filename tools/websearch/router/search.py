@@ -4,7 +4,7 @@ from pydantic import BaseModel
 from typing import Dict, Any, List, Optional
 from search.websearch.adapter.search_adapter import SearchAdapterFactory, load_search_api_config, search_api_config
 from config.config import config
-from search.search import search
+from search.search import search, local_storage
 from search.local_storage import StorageFactory
 from cache.factory import CacheFactory
 
@@ -222,7 +222,7 @@ async def search_with_adapter(request: SearchQueryRequest) -> Dict[str, Any]:
         
             # 保存结果到本地存储（如果已初始化）
             if local_storage:
-                local_storage.save(response_data, engine)
+                local_storage.save(request.query, engine, response_data)
 
         # 解析响应格式
         logger.debug(f"开始解析响应数据: {response_data}")

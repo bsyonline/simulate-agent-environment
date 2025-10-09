@@ -10,9 +10,11 @@
     }
   },
   "storage": {
-    "type": "mock",
+    "type": "mongodb",
     "config": {
-      "db_path": "local_storage.db"
+      "connection_string": "mongodb://localhost:27017/",
+      "database_name": "websearch",
+      "collection_name": "search_results"
     }
   },
   "search_apis": {

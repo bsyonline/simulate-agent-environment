@@ -8,6 +8,7 @@ from typing import Dict, Any
 from .storage import LocalStorage
 from .rocksdb_storage import RocksDBStorage
 from .mock_storage import MockStorage
+from .mongodb_storage import MongoDBStorage
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +19,8 @@ class StorageFactory:
     # 注册的存储类型
     _storage_types = {
         'rocksdb': RocksDBStorage,
-        'mock': MockStorage
+        'mock': MockStorage,
+        'mongodb': MongoDBStorage
     }
     
     @classmethod
